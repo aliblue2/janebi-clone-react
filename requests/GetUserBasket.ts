@@ -11,7 +11,7 @@ export const GetUserBasket = async (hashedId: string) => {
     throw new Error("cant get basket from server");
   }
 
-  const {orders} = await response.json();
+  const { orders } = await response.json();
 
-  return orders;
+  return orders ?? [];
 };
