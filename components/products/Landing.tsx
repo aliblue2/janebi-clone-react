@@ -1,7 +1,7 @@
 "use client";
 
 import { Product } from "@/types/product";
-import { ShoppingBasket, Stars } from "lucide-react";
+import { Minus, Plus, ShoppingBasket, Stars, Trash2 } from "lucide-react";
 import React from "react";
 import { Button } from "../ui/button";
 import { Comment } from "@/types/comment";
@@ -10,25 +10,50 @@ import { useUserStore } from "@/store/UserStore";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useBasketStore } from "@/store/UserBasketStore";
-import { addToBasketProductHandler } from "@/requests/ProductsRequest";
+import {
+  addToBasketProductHandler,
+  RemoveProductFromBasketHandler,
+} from "@/requests/ProductsRequest";
 
 const Landing: React.FC<{ product: Product; comments: Comment[] }> = ({
   product,
   comments,
 }) => {
   const { accessToken } = useUserStore();
-  const { addToBasket } = useBasketStore();
+  const { items, addToBasket, decrementBasket, removeFromBasket } =
+    useBasketStore();
 
   const router = useRouter();
 
-  const AddToBasketHandler = async () => {
+  const basketItem = items.find((item) => item.product.id === product.id);
+  const count = basketItem?.count ?? 0;
+
+  const requireAuth = () => {
     if (!accessToken) {
       toast.error("برای خرید باید در سیستم وارد شوید!");
       router.push("/auth");
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const addToBasketHandler = async () => {
+    if (!requireAuth()) return;
+
     addToBasket(product);
-    addToBasketProductHandler(accessToken, product.id.toString());
+    addToBasketProductHandler(accessToken!, product.id.toString());
+  };
+
+  const decrementFromBasketHandler = async () => {
+    if (!requireAuth()) return;
+
+    if (count <= 1) {
+      removeFromBasket(product);
+    } else {
+      decrementBasket(product);
+    }
+
+    RemoveProductFromBasketHandler(accessToken!, product.id.toString());
   };
 
   return (
@@ -59,14 +84,42 @@ const Landing: React.FC<{ product: Product; comments: Comment[] }> = ({
           <h6 className="text-3xl font-bold text-primary">
             {(+product.price).toLocaleString("fa-IR") + " تومان"}
           </h6>
-          <Button
-            onClick={AddToBasketHandler}
-            className="text-lg font-medium cursor-pointer"
-            size={"lg"}
-          >
-            افزودن به سبد خرید
-            <ShoppingBasket size={24} />
-          </Button>
+          {count === 0 ? (
+            <Button
+              onClick={addToBasketHandler}
+              className="text-lg font-medium cursor-pointer"
+              size={"lg"}
+            >
+              افزودن به سبد خرید
+              <ShoppingBasket size={24} />
+            </Button>
+          ) : (
+            <div className="flex items-center justify-start gap-3">
+              <Button
+                onClick={decrementFromBasketHandler}
+                variant="outline"
+                size="icon"
+                className="h-12 w-12 cursor-pointer"
+              >
+                {count === 1 ? (
+                  <Trash2 size={20} className="text-red-500" />
+                ) : (
+                  <Minus size={20} />
+                )}
+              </Button>
+              <span className="min-w-10 text-center text-2xl font-bold text-primary">
+                {count.toLocaleString("fa-IR")}
+              </span>
+              <Button
+                onClick={addToBasketHandler}
+                variant="outline"
+                size="icon"
+                className="h-12 w-12 cursor-pointer"
+              >
+                <Plus size={20} />
+              </Button>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex w-full flex-col items-start justify-start gap-5 my-5">
@@ -78,7 +131,7 @@ const Landing: React.FC<{ product: Product; comments: Comment[] }> = ({
         <h6 className="text-primary text-2xl font-medium border-b-4 border-primary border-dashed p-2">
           دیدگاه کاربران :{" "}
         </h6>
-        <ProductComments comments={comments} />
+        <ProductComments comments={comments} productId={product.id} />
       </div>
     </>
   );
