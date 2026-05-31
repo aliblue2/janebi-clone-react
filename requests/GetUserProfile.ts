@@ -14,5 +14,15 @@ export const GetUserProfile = async (accessToken: string) => {
 
   const { profile } = await response.json();
 
-  return profile as Profile;
+  return {
+    ...profile,
+    comments: profile.comments ?? [],
+    cart: profile.cart ?? [],
+    order_history: (profile.order_history ?? []).map(
+      (order: { items?: unknown[] }) => ({
+        ...order,
+        items: order.items ?? [],
+      }),
+    ),
+  } as Profile;
 };

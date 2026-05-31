@@ -31,9 +31,25 @@ export const RemoveProductFromBasketHandler = async (
   });
 
   if (!response.ok) {
-    throw new Error("cant add new product to basket");
+    throw new Error("cant remove product from basket");
   }
 
   const { message } = await response.json();
   return message;
+};
+
+export const SubmitOrderHandler = async (accessToken: string) => {
+  const response = await fetch(`${process.env.BASE_URL}orders/submit`, {
+    method: "POST",
+    headers: {
+      Authorization: accessToken,
+    },
+  });
+
+  if (!response.ok) {
+    const result = await response.json();
+    throw new Error(result.message || "cant submit order");
+  }
+
+  return await response.json();
 };

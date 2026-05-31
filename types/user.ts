@@ -1,5 +1,5 @@
 import { Comment } from "./comment";
-import { Product } from "./product";
+import { OrderItem, SubmittedOrder } from "./order";
 
 export type User = {
   id: number;
@@ -8,13 +8,9 @@ export type User = {
   email: string;
 };
 
-export type OrderItem = {
-  product: Product;
-  count: number;
-};
-
 export type Profile = {
   user: User;
   comments: Comment[];
-  orders: OrderItem[];
+  cart: OrderItem[];
+  order_history: SubmittedOrder[];
 };
